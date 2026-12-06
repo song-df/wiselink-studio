@@ -1,0 +1,16 @@
+.DS_Store
+/dist/
+/upstream/
+node_modules/
+__pycache__/
+*.log
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+/docs/WiseLinkStudio账号与用量接口需求.md
+/docs/WiseLink会员授权与NewAPI接口需求.md

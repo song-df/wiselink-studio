@@ -1,0 +1,238 @@
+window.__ModuleLoader__.load({
+  id: 'wiselink-studio',
+  factory(require) {
+    const { jsx, jsxs } = require('react/jsx-runtime')
+    const { useLayoutEffect, useRef, useState, useSyncExternalStore } = require('react')
+    const { createPortal } = require('react-dom')
+    const logo = require.asset('plugins/wiselink-studio/assets/Studio.png')
+    const accountStyles = `
+.wls-account-dock {
+  --wls-sidebar-control-size: 32px;
+  --wls-sidebar-glyph-size: 26px;
+  --wls-week-color: #53a6d7;
+  --wls-month-color: #d48469;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 4px 6px 2px;
+  min-width: 0;
+  font-size: 12px;
+}
+.wls-account-dock[data-compact] { align-items: center; padding-inline: 0; }
+.wls-quota-button, .wls-account-link {
+  display: grid;
+  place-items: center;
+  width: var(--wls-sidebar-control-size);
+  height: var(--wls-sidebar-control-size);
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 50%;
+}
+.wls-quota-button {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.wls-quota-button svg, .wls-account-avatar {
+  width: var(--wls-sidebar-glyph-size);
+  height: var(--wls-sidebar-glyph-size);
+}
+.wls-quota-button path { fill: none; stroke-width: 4; stroke-linecap: round; }
+.wls-quota-track { stroke: currentColor; opacity: .24; }
+.wls-quota-week { stroke: var(--wls-week-color); }
+.wls-quota-month { stroke: var(--wls-month-color); }
+.wls-account-link {
+  color: #fff;
+  text-decoration: none;
+}
+.wls-account-avatar {
+  display: grid;
+  place-items: center;
+  background: #21658b;
+  border-radius: 50%;
+  font-weight: 600;
+}
+.wls-account-name {
+  width: fit-content;
+  max-width: min(240px, 45vw);
+  margin-left: auto;
+  padding: 4px 16px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary, inherit);
+}
+.wls-quota-card {
+  position: fixed;
+  inset: auto auto 86px 12px;
+  width: min(246px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 12px 14px;
+  margin: 0;
+  color: var(--dsw-alias-text-primary, CanvasText);
+  background: var(--dsw-alias-bg-base, Canvas);
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 10px;
+  box-shadow: 0 8px 26px #0003;
+  font: inherit;
+}
+.wls-quota-card div { display: flex; justify-content: space-between; gap: 14px; }
+.wls-quota-card div + div { margin-top: 9px; }
+.wls-quota-week-text::before, .wls-quota-month-text::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+}
+.wls-quota-week-text::before { background: var(--wls-week-color); }
+.wls-quota-month-text::before { background: var(--wls-month-color); }
+li:has([data-wls-managed-provider]) [class*="rowActions"] { display: none; }
+.wls-managed-provider-note { margin: 8px 0 0; font-size: 13px; }
+`
+
+    function BrandMark({ size }) {
+      return jsx('img', { src: logo, alt: '', width: size, height: size })
+    }
+
+    function BrandName() {
+      return jsx('span', { children: 'WiseLink Studio', style: { fontWeight: 600, whiteSpace: 'nowrap' } })
+    }
+
+    function ManagedProviderNote({ provider }) {
+      if (provider.settingsNs !== 'wiselink-managed-provider') return null
+      return jsx('p', { 'data-wls-managed-provider': true, className: 'wls-managed-provider-note',
+        children: '会员模型由 WiseLink 同步。使用自己的 API 地址和密钥，请选择「添加模型提供商」。' })
+    }
+
+    function percent(window) { return window ? window.used / window.limit * 100 : null }
+
+    function Arc({ path, value, className }) {
+      return jsxs('g', { children: [
+        jsx('path', { d: path, className: 'wls-quota-track' }),
+        value > 0 ? jsx('path', { d: path, className, pathLength: 100, strokeDasharray: `${Math.min(value, 100)} 100` }) : null,
+      ] })
+    }
+
+    let accountSnapshot = { status: 'loading' }
+    const accountListeners = new Set()
+    const readAccount = () => accountSnapshot
+    function subscribeAccount(listener) {
+      accountListeners.add(listener)
+      return () => accountListeners.delete(listener)
+    }
+    function accountLabel(snapshot) {
+      return snapshot.username ?? snapshot.name ?? ({ expired: '授权已失效', restricted: '账号受限', loading: '读取账号中' }[snapshot.status] ?? 'WiseLink 已授权')
+    }
+    function AccountUsername() {
+      const snapshot = useSyncExternalStore(subscribeAccount, readAccount)
+      if (!window.wiseLinkAccount) return null
+      const label = accountLabel(snapshot)
+      return jsx('div', { className: 'wls-account-name', role: 'status', dir: 'auto', title: label, children: label })
+    }
+
+    function SidebarAccount({ wide }) {
+      const bridge = window.wiseLinkAccount
+      const anchor = useRef(null)
+      const [mount, setMount] = useState(null)
+      const snapshot = useSyncExternalStore(subscribeAccount, readAccount)
+      useLayoutEffect(() => {
+        const footer = anchor.current?.closest('[data-slot="sidebar.footer.action"]')?.parentElement?.parentElement
+        if (!footer) return
+        // The action slot is above Settings. Append the account after both so tab order follows the layout.
+        const target = document.createElement('div')
+        footer.append(target)
+        setMount(target)
+        return () => target.remove()
+      }, [bridge])
+      if (!bridge) return null
+
+      const week = percent(snapshot.week)
+      const month = percent(snapshot.month)
+      const format = value => value === null ? '暂不可用' : `${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 }).format(value)}%`
+      const summary = `周用量 ${format(week)}，月用量 ${format(month)}`
+      const name = accountLabel(snapshot)
+      const initials = snapshot.name ? Array.from(snapshot.name).slice(0, 2).join('').toLocaleUpperCase() : 'W'
+      const account = jsxs('div', { className: 'wls-account-dock', 'data-compact': wide ? undefined : '', children: [
+        jsx('button', { className: 'wls-quota-button', type: 'button', popoverTarget: 'wls-quota', title: summary,
+          'aria-label': summary, children: jsxs('svg', { viewBox: '0 0 40 40', 'aria-hidden': true, children: [
+            jsx('defs', { children: jsxs('linearGradient', { id: 'wls-coin-fill', children: [
+              jsx('stop', { offset: '50%', stopColor: 'var(--wls-week-color)' }),
+              jsx('stop', { offset: '50%', stopColor: 'var(--wls-month-color)' }),
+            ] }) }),
+            jsx(Arc, { path: 'M 2.5 18 A 17.6 17.6 0 0 1 37.5 18', value: week, className: 'wls-quota-week' }),
+            jsx(Arc, { path: 'M 2.5 22 A 17.6 17.6 0 0 0 37.5 22', value: month, className: 'wls-quota-month' }),
+            jsx('rect', { className: 'wls-quota-coin-hole', x: 16, y: 16, width: 8, height: 8, rx: .7,
+              transform: 'rotate(90 20 20)', fill: 'url(#wls-coin-fill)',
+            }),
+          ] }) }),
+        jsxs('section', { id: 'wls-quota', popover: 'auto', className: 'wls-quota-card', 'aria-label': '套餐用量', children: [
+          jsxs('div', { children: [jsx('span', { className: 'wls-quota-week-text', children: '周用量（滚动 7 天）' }), jsx('strong', { children: format(week) })] }),
+          jsxs('div', { children: [jsx('span', { className: 'wls-quota-month-text', children: '月用量（订阅周期）' }), jsx('strong', { children: format(month) })] }),
+        ] }),
+        jsx('a', { className: 'wls-account-link', href: 'https://t.wiselink.cc/studio/activate', target: '_blank', rel: 'noreferrer',
+          title: `${name} · 打开会员中心`, 'aria-label': `${name}，打开会员中心`,
+          children: jsx('span', { className: 'wls-account-avatar', 'aria-hidden': true, children: initials }),
+        }),
+      ] })
+      return jsxs('span', { hidden: true, ref: anchor, children: [mount && createPortal(account, mount)] })
+    }
+
+    return {
+      inject: ['slots'],
+      apply(ctx) {
+        const bridge = window.wiseLinkAccount
+        if (bridge) {
+          let active = true
+          async function refresh() {
+            const next = await bridge.read().catch(() => ({ status: 'unavailable' }))
+            if (!active) return
+            accountSnapshot = next
+            for (const listener of accountListeners) listener()
+          }
+          void refresh()
+          const timer = setInterval(refresh, 60000)
+          window.addEventListener('focus', refresh)
+          ctx.on('dispose', () => { active = false; clearInterval(timer); window.removeEventListener('focus', refresh) })
+        }
+        const title = document.querySelector('title')
+        const updateTitle = () => {
+          const branded = document.title.replace(/(^| — )DeepSeek Harness$/, '$1WiseLink Studio')
+          if (branded !== document.title) document.title = branded
+        }
+        updateTitle()
+        const observer = new MutationObserver(updateTitle)
+        observer.observe(title, { childList: true, subtree: true })
+        ctx.on('dispose', () => observer.disconnect())
+        for (const icon of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+          icon.href = logo
+          icon.type = 'image/png'
+        }
+        const stylesheet = document.createElement('style')
+        stylesheet.textContent = accountStyles
+        document.head.append(stylesheet)
+        ctx.on('dispose', () => stylesheet.remove())
+        ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+          name: 'sidebar.footer.action', id: 'wiselink-account',
+        }, SidebarAccount))
+        ctx.slots.inject('shell.bottom', () => ctx.slots.register({
+          name: 'shell.bottom', id: 'wiselink-username',
+        }, AccountUsername))
+        ctx.slots.inject('settings.models.provider-card', () => ctx.slots.register({
+          name: 'settings.models.provider-card', key: 'llm-pi-ai',
+        }, ManagedProviderNote))
+        ctx.slots.inject('sidebar.brand.mark', () =>
+          ctx.slots.register({ name: 'sidebar.brand.mark' }, BrandMark))
+        ctx.slots.inject('sidebar.brand.name', () =>
+          ctx.slots.register({ name: 'sidebar.brand.name' }, BrandName))
+        ctx.slots.inject('conversation.hero.brand.mark', () =>
+          ctx.slots.register({ name: 'conversation.hero.brand.mark' }, BrandMark))
+      },
+    }
+  },
+})

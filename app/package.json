@@ -1,0 +1,27 @@
+{
+  "name": "wiselink-studio",
+  "productName": "WiseLink Studio",
+  "version": "1.2.1",
+  "private": true,
+  "main": "main.cjs",
+  "exports": {
+    ".": "./main.cjs",
+    "./client": "./branding-client.js",
+    "./assets/Studio.png": "./Studio.png"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings-models"
+      ],
+      "platform": "web"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.2.3-alpha.3",
+    "electron": "44.11.5"
+  }
+}
