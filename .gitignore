@@ -14,3 +14,5 @@ __pycache__/
 *.pfx
 /docs/WiseLinkStudio账号与用量接口需求.md
 /docs/WiseLink会员授权与NewAPI接口需求.md
+/src-tauri/target/
+/src-tauri/gen/

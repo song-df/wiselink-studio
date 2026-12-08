@@ -5,7 +5,15 @@ window.__ModuleLoader__.load({
     const { useLayoutEffect, useRef, useState, useSyncExternalStore } = require('react')
     const { createPortal } = require('react-dom')
     const logo = require.asset('plugins/wiselink-studio/assets/Studio.png')
+    const memberCenter = 'https://t.wiselink.cc/studio/activate'
     const accountStyles = `
+/* WebKit overlay scrollbars can leave the upstream stable gutter at zero. */
+html[data-wls-overlay-gutter] [data-slot] [data-sidebar-list-area] {
+  padding-right: calc(var(--dsh-sidebar-inline-padding) - 2px);
+}
+html[data-wls-overlay-gutter] [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) {
+  padding-inline-end: calc(var(--dsh-chat-end-inset, 0px) + var(--dsh-scrollbar-width, 5px));
+}
 .wls-account-dock {
   --wls-sidebar-control-size: 32px;
   --wls-sidebar-glyph-size: 26px;
@@ -97,8 +105,18 @@ window.__ModuleLoader__.load({
 }
 .wls-quota-week-text::before { background: var(--wls-week-color); }
 .wls-quota-month-text::before { background: var(--wls-month-color); }
-li:has([data-wls-managed-provider]) [class*="rowActions"] { display: none; }
+.wls-managed-provider-note summary { cursor: pointer; }
+li:has([data-wls-managed-provider]) :is([class*="rowActions"], [class*="rowTag"]),
+div:has(> ul > li [data-wls-managed-provider]) > div:first-child > p { display: none; }
 .wls-managed-provider-note { margin: 8px 0 0; font-size: 13px; }
+.wls-settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; font-size: 14px; }
+.wls-settings-row + .wls-settings-row { border-top: .5px solid var(--dsw-alias-border-l2); }
+.wls-settings-row > span { flex: 1; min-width: 7em; }
+.wls-settings-row :is(button,a) {
+  padding: 6px 12px; border: 0; border-radius: var(--dsw-radius-md); text-decoration: none;
+  background: var(--dsw-alias-bg-module-platform); color: inherit; font: inherit; cursor: pointer;
+}
+.wls-settings-row :is(button,a):hover { background: var(--dsw-alias-interactive-bg-hover); }
 `
 
     function BrandMark({ size }) {
@@ -109,10 +127,17 @@ li:has([data-wls-managed-provider]) [class*="rowActions"] { display: none; }
       return jsx('span', { children: 'WiseLink Studio', style: { fontWeight: 600, whiteSpace: 'nowrap' } })
     }
 
-    function ManagedProviderNote({ provider }) {
+    function ManagedProviderNote({ provider, useManagedModels }) {
+      const models = useManagedModels(snapshot => snapshot.value?.models)
       if (provider.settingsNs !== 'wiselink-managed-provider') return null
-      return jsx('p', { 'data-wls-managed-provider': true, className: 'wls-managed-provider-note',
-        children: '会员模型由 WiseLink 同步。使用自己的 API 地址和密钥，请选择「添加模型提供商」。' })
+      return jsxs('div', { 'data-wls-managed-provider': true, className: 'wls-managed-provider-note', children: [
+        jsx('p', { children: '会员模型随 WiseLink 授权提供。在对话输入框选择本次会话的模型。使用自己的密钥时，请选择「添加模型提供商」。' }),
+        jsxs('details', { children: [
+          jsx('summary', { children: '查看会员模型' }),
+          jsx('ul', { children: (models ?? []).map(model =>
+            jsx('li', { children: model.name || model.id }, model.id)) }),
+        ] }),
+      ] })
     }
 
     function percent(window) { return window ? window.used / window.limit * 100 : null }
@@ -133,6 +158,29 @@ li:has([data-wls-managed-provider]) [class*="rowActions"] { display: none; }
     }
     function accountLabel(snapshot) {
       return snapshot.username ?? snapshot.name ?? ({ expired: '授权已失效', restricted: '账号受限', loading: '读取账号中' }[snapshot.status] ?? 'WiseLink 已授权')
+    }
+    function actionButton(action, label) {
+      return jsx('button', { type: 'button', onClick: () => window.wiseLinkDesktop.action(action), children: label })
+    }
+    function MemberSettings() {
+      const snapshot = useSyncExternalStore(subscribeAccount, readAccount)
+      return jsxs('div', { className: 'wls-settings-row', children: [
+        jsx('span', { children: accountLabel(snapshot) }),
+        jsx('a', { href: memberCenter, target: '_blank', rel: 'noreferrer', children: '打开会员中心' }),
+        actionButton('logout', '退出账号'),
+      ] })
+    }
+    function WindowSettings() {
+      return jsxs('div', { children: [
+        jsxs('div', { className: 'wls-settings-row', children: [
+          jsx('span', { children: '界面缩放' }),
+          actionButton('smaller', '缩小'), actionButton('normal', '实际大小'), actionButton('larger', '放大'),
+        ] }),
+        jsxs('div', { className: 'wls-settings-row', children: [
+          jsx('span', { children: '工作区窗口' }),
+          actionButton('fullscreen', '切换全屏'), actionButton('reload', '重新加载'),
+        ] }),
+      ] })
     }
     function SidebarAccount({ wide }) {
       const bridge = window.wiseLinkAccount
@@ -173,8 +221,10 @@ li:has([data-wls-managed-provider]) [class*="rowActions"] { display: none; }
           jsxs('div', { children: [jsx('span', { className: 'wls-quota-week-text', children: '周用量（滚动 7 天）' }), jsx('strong', { children: format(week) })] }),
           jsxs('div', { children: [jsx('span', { className: 'wls-quota-month-text', children: '月用量（订阅周期）' }), jsx('strong', { children: format(month) })] }),
         ] }),
-        jsxs('a', { className: 'wls-account-link', href: 'https://t.wiselink.cc/studio/activate', target: '_blank', rel: 'noreferrer',
-          title: `${name} · 打开会员中心`, 'aria-label': `${name}，打开会员中心`,
+        jsxs(window.wiseLinkDesktop ? 'span' : 'a', { className: 'wls-account-link',
+          ...(window.wiseLinkDesktop ? { title: name } : {
+            href: memberCenter, target: '_blank', rel: 'noreferrer', title: `${name} · 打开会员中心`, 'aria-label': `${name}，打开会员中心`,
+          }),
           children: [
             jsx('span', { className: 'wls-account-avatar', 'aria-hidden': true, children: initials }),
             wide ? jsx('span', { className: 'wls-account-name', dir: 'auto', children: name }) : null,
@@ -187,6 +237,14 @@ li:has([data-wls-managed-provider]) [class*="rowActions"] { display: none; }
     return {
       inject: ['slots'],
       apply(ctx) {
+        if (navigator.vendor === 'Apple Computer, Inc.') {
+          const probe = document.createElement('div')
+          probe.style.cssText = 'position:absolute;visibility:hidden;width:100px;overflow-y:auto;scrollbar-gutter:stable'
+          document.body.append(probe)
+          document.documentElement.toggleAttribute('data-wls-overlay-gutter', probe.offsetWidth === probe.clientWidth)
+          probe.remove()
+          ctx.on('dispose', () => document.documentElement.removeAttribute('data-wls-overlay-gutter'))
+        }
         const bridge = window.wiseLinkAccount
         if (bridge) {
           let active = true
@@ -198,8 +256,9 @@ li:has([data-wls-managed-provider]) [class*="rowActions"] { display: none; }
           }
           void refresh()
           const timer = setInterval(refresh, 60000)
+          window.addEventListener('wls-account-updated', refresh)
           window.addEventListener('focus', refresh)
-          ctx.on('dispose', () => { active = false; clearInterval(timer); window.removeEventListener('focus', refresh) })
+          ctx.on('dispose', () => { active = false; clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener('wls-account-updated', refresh) })
         }
         const title = document.querySelector('title')
         const updateTitle = () => {
@@ -221,9 +280,18 @@ li:has([data-wls-managed-provider]) [class*="rowActions"] { display: none; }
         ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
           name: 'sidebar.footer.action', id: 'wiselink-account',
         }, SidebarAccount))
-        ctx.slots.inject('settings.models.provider-card', () => ctx.slots.register({
+        if (window.wiseLinkDesktop) {
+          ctx.slots.inject('settings.general.group', () => ctx.slots.register({
+            name: 'settings.general.group', id: 'wiselink-member', order: -20, label: () => 'WiseLink 会员',
+          }, MemberSettings))
+          ctx.slots.inject('settings.general.group', () => ctx.slots.register({
+            name: 'settings.general.group', id: 'wiselink-window', order: -10, label: () => '桌面窗口',
+          }, WindowSettings))
+        }
+        ctx.inject(['configForms'], forms => forms.slots.inject('settings.models.provider-card', () => forms.slots.register({
           name: 'settings.models.provider-card', key: 'llm-pi-ai',
-        }, ManagedProviderNote))
+          inject: () => ({ hooks: { managedModels: forms.configForms.get('wiselink-managed-provider') } }),
+        }, ManagedProviderNote)))
         ctx.slots.inject('sidebar.brand.mark', () =>
           ctx.slots.register({ name: 'sidebar.brand.mark' }, BrandMark))
         ctx.slots.inject('sidebar.brand.name', () =>

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-member-action"
+description = "Enables the member_action command without any pre-configured scope."
+commands.allow = ["member_action"]
+
+[[permission]]
+identifier = "deny-member-action"
+description = "Denies the member_action command without any pre-configured scope."
+commands.deny = ["member_action"]

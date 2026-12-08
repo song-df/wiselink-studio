@@ -1,0 +1,10 @@
+{
+  "name": "wiselink-studio-runtime",
+  "version": "1.4.0",
+  "private": true,
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.2.3-alpha.3",
+    "@earendil-works/pi-agent-core": "1.8.0",
+    "pnpm": "10.34.9"
+  }
+}
