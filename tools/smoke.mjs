@@ -8,8 +8,8 @@ import { createInterface } from 'node:readline'
 import { once } from 'node:events'
 import { profile } from '../app/gateway.cjs'
 
-const [cli] = process.argv.slice(2)
-if (!cli) throw Error('Pass the absolute path to dsh/lib/bin.js')
+const [cli, piCore = process.env.WLS_PI_CORE] = process.argv.slice(2)
+if (!cli || !piCore) throw Error('Pass the absolute paths to the DSH host and Pi core')
 const dir = await mkdtemp(join(tmpdir(), 'wls-smoke-'))
 const patch = join(dir,'route.yml')
 const branding = {id:'ui-brand-wiselink', name:new URL('../app/branding-host.mjs', import.meta.url).href}
@@ -17,8 +17,8 @@ await writeFile(patch, JSON.stringify([
   ...profile('http://127.0.0.1:1/v1'), {id:'ui-brand-official', disabled:true},
   {id:'ui-settings-account', disabled:true}, {insert:[branding]},
 ]))
-const child = spawn(process.execPath, [cli,'web','--patch',patch,'--host','127.0.0.1','--port','0','--no-open'], {
-  cwd:dir, stdio:['ignore','pipe','pipe'], env:{...process.env, DSH_HOME:dir,WLS_SESSION_TOKEN:'smoke-only'}
+const child = spawn(process.execPath, ['--import',new URL('../app/pi-register.mjs', import.meta.url).href,cli,'web','--patch',patch,'--host','127.0.0.1','--port','0','--no-open'], {
+  cwd:dir, stdio:['ignore','pipe','pipe'], env:{...process.env, DSH_HOME:dir,WLS_PI_CORE:piCore,WLS_SESSION_TOKEN:'smoke-only'}
 })
 const exit = once(child,'exit')
 let timer

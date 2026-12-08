@@ -12,6 +12,7 @@ process.env.PATH = nodeDir + require('node:path').delimiter + process.env.PATH
 const buildEnv = { ...process.env }
 delete buildEnv.WISELINK_API_KEY
 const mac = process.platform === 'darwin'
+const npm = mac ? resolve(nodeDir, '../lib/node_modules/npm/bin/npm-cli.js') : join(nodeDir, 'node_modules/npm/bin/npm-cli.js')
 const electronDist = dir => join(dir, 'node_modules', 'electron', 'dist')
 const engine = dir => join(electronDist(dir),
   mac ? 'Electron.app/Contents/MacOS/Electron' : 'electron.exe')
@@ -56,13 +57,16 @@ function run(argv, cwd) {
   const result = spawnSync(process.execPath, argv, { cwd, env: buildEnv, stdio: 'inherit', windowsHide: true })
   if (result.error || result.status !== 0) throw Error('运行组件安装失败。请检查网络后重试。')
 }
+function windowsProgress(stage) {
+  if (process.platform === 'win32' && process.env.WLS_WINDOWS_LAUNCHER === '1') console.log('WLS:' + stage)
+}
 async function start() {
   mkdirSync(cache, { recursive: true, mode: 0o700 })
   if (!existsSync(engine(runtime)) || !existsSync(cli(runtime))) {
+    windowsProgress('desktop')
     const staging = mkdtempSync(join(cache, 'install-'))
     try {
       copyFileSync(join(__dirname, 'package.json'), join(staging, 'package.json'))
-      const npm = mac ? resolve(nodeDir, '../lib/node_modules/npm/bin/npm-cli.js') : join(nodeDir, 'node_modules/npm/bin/npm-cli.js')
       run([npm, 'install', '--no-audit', '--no-fund', '--registry=https://registry.npmjs.org'], staging)
       if (!existsSync(engine(staging))) run([join(staging, 'node_modules/electron/install.js')], staging)
       if (!existsSync(engine(staging)) || !existsSync(cli(staging))) throw Error('下载的桌面组件不完整。')
@@ -72,11 +76,24 @@ async function start() {
     } finally { rmSync(staging, { force: true, recursive: true }) }
   }
   const executable = mac ? macEngine() : engine(runtime)
+  const piDir = join(cache, 'pi-loop-1.8.0')
+  const piEntry = dir => join(dir, 'node_modules', '@earendil-works', 'pi-agent-core', 'dist', 'index.js')
+  if (!existsSync(piEntry(piDir))) {
+    windowsProgress('pi')
+    const stage = mkdtempSync(join(cache, 'pi-install-'))
+    try {
+      writeFileSync(join(stage, 'package.json'), JSON.stringify({private:true, dependencies:{'@earendil-works/pi-agent-core':'1.8.0'}}))
+      run([npm, 'install', '--ignore-scripts', '--no-audit', '--no-fund', '--registry=https://registry.npmjs.org'], stage)
+      if (!existsSync(piEntry(stage))) throw Error('Pi 组件不完整。')
+      try { renameSync(stage, piDir) } catch (error) { if (!existsSync(piEntry(piDir))) throw error }
+    } finally { rmSync(stage, {recursive:true, force:true}) }
+  }
   if (args.includes('--prepare-only')) return
   const child = spawn(executable, [__dirname, ...args], {
-    env: { ...process.env, WLS_NODE: process.execPath, WLS_DSH_CLI: process.env.WLS_DSH_CLI || cli(runtime) },
-    stdio: 'inherit', windowsHide: true
+    env: { ...process.env, WLS_PI_CORE: piEntry(piDir), WLS_NODE: process.execPath, WLS_DSH_CLI: process.env.WLS_DSH_CLI || cli(runtime) },
+    stdio: 'inherit'
   })
+  child.once('spawn', () => windowsProgress('ready'))
   await new Promise((ok, no) => { child.once('error', no); child.once('exit', code => code === 0 ? ok() : no(Error('桌面进程已退出。'))) })
 }
 start().catch(error => { console.error(error.message); process.exitCode = 1 })

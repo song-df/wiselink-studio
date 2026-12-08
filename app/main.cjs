@@ -29,20 +29,24 @@ const member = createMembership({store:{
 }})
 
 function launch(cli, env, workspace, patch) {
-  const child = spawn(process.env.WLS_NODE, [cli, 'web', '--patch', patch, '--no-open', '--host', '127.0.0.1', '--port', '0'], {
+  const register = pathToFileURL(join(__dirname, 'pi-register.mjs')).href
+  const child = spawn(process.env.WLS_NODE, ['--import', register, cli, 'web', '--patch', patch, '--no-open', '--host', '127.0.0.1', '--port', '0'], {
     env, cwd: workspace, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: process.platform !== 'win32'
   })
   host = child
   return new Promise((resolve, reject) => {
-    let ready = false
-    const timer = setTimeout(() => reject(Error('Harness 启动超时。请检查运行组件是否完整。')), 90000)
+    let ready = false, piReady = false, hostURL
+    const timer = setTimeout(() => reject(Error('Pi 工作区启动超时，请检查运行组件是否完整。')), 90000)
     for (const stream of [child.stdout, child.stderr]) {
       createInterface({ input: stream }).on('line', line => {
         const match = line.match(/http:\/\/127\.0\.0\.1:\d+\/[^\s\x1b]*/)
-        if (!match) return
-        const url = new URL(match[0])
-        if (!url.searchParams.get('token')) return
-        clearTimeout(timer); ready = true; resolve(url)
+        if (ready) return
+        if (line === '[WiseLink] Pi driver ready') piReady = true
+        if (match) {
+          const url = new URL(match[0])
+          if (url.searchParams.has('token')) hostURL = url
+        }
+        if (hostURL && piReady) { clearTimeout(timer); ready = true; resolve(hostURL) }
       })
     }
     child.once('error', err => { clearTimeout(timer); reject(err) })
