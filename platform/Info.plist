@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>WiseLink Studio</string>
-<key>CFBundleDisplayName</key><string>WiseLink Studio</string>
+<key>CFBundleName</key><string>PiDash</string>
+<key>CFBundleDisplayName</key><string>PiDash</string>
 <key>CFBundleIdentifier</key><string>cc.wiselinkstudio.desktop</string>
-<key>CFBundleExecutable</key><string>WiseLinkStudio</string>
+<key>CFBundleExecutable</key><string>PiDash</string>
 <key>CFBundleIconFile</key><string>Studio</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>7</string>
-<key>CFBundleShortVersionString</key><string>1.4.0</string>
+<key>CFBundleVersion</key><string>9</string>
+<key>CFBundleShortVersionString</key><string>1.4.2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict></plist>

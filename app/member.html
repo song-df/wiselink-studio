@@ -1,7 +1,30 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src ipc: http://ipc.localhost"><title>WiseLink Studio</title><link rel="stylesheet" href="member.css"></head><body>
-<main><header><img src="Studio.png" width="42" height="42" alt=""><strong>WiseLink Studio</strong></header>
-<h1>开通会员，进入工作区</h1><p>首次使用请前往 WiseLink 平台注册。已有账号可直接登录。</p>
-<section><h2>在平台开通会员</h2><p>已有 Claude Plus 或 Pro 的账号可直接授权。新会员可在平台购买套餐或兑换会员码。</p><button id="portal">前往 t.wiselink.cc ↗</button></section>
-<section><h2>授权这台设备</h2><p>在浏览器确认授权后，应用会自动检查会员状态。</p><button class="primary" id="authorize">登录并授权</button><button id="check">已开通，检查会员</button>
-<div id="confirmation" hidden>设备确认码 <code id="code"></code><button id="reopen">重新打开授权页 ↗</button></div></section>
-<p role="status" aria-live="polite" id="status"></p></main><script src="member-ui.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src ipc: http://ipc.localhost">
+  <title>PiDash</title>
+  <link rel="stylesheet" href="ui-font.css">
+  <link rel="stylesheet" href="member.css">
+</head>
+<body>
+  <main>
+    <img class="mark" src="Studio.png" width="64" height="64" alt="">
+    <section id="signin" aria-labelledby="login-title">
+      <h1 id="login-title">登录 PiDash</h1>
+      <p>使用 T粒加油站账号授权这台设备。</p>
+      <button class="primary" id="authorize">登录并授权 ↗</button>
+      <button id="check">已开通，检查会员</button>
+      <button class="link" id="portal">前往 T粒加油站开通会员 ↗</button>
+    </section>
+    <section id="confirmation" aria-labelledby="waiting-title" hidden>
+      <h1 id="waiting-title">在浏览器中完成授权</h1>
+      <p>请在 T粒加油站点击「同意授权」。完成后，PiDash 会自动进入工作区。</p>
+      <button id="reopen">重新打开授权页 ↗</button>
+    </section>
+    <p role="status" aria-live="polite" id="status"></p>
+  </main>
+  <script src="member-ui.js"></script>
+</body>
+</html>

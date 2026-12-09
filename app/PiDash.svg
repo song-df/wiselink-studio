@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">PiDash</title>
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="#222420"/>
+  <path fill="#f6f5e9" d="M12 20h4v-4h36v8h-8v16h-8V24H26v16h-4v8h-8v-8h4V24h-6z"/>
+  <path fill="#bde866" d="M40 40h14v8H40z"/>
+</svg>

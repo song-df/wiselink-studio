@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PiDash
+Comment=基于 Pi 的智能助手
+Exec=pidash
+Icon=pidash
+Terminal=false
+Categories=Utility;Development;

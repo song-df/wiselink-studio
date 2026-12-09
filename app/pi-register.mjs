@@ -16,7 +16,7 @@ registerHooks({
     if (url !== driver) return loaded
     const code = Buffer.from(loaded.source).toString()
     if (createHash('sha256').update(code).digest('hex') !== digest) {
-      throw Error('当前工作区组件版本与 Pi 不兼容，请使用随 Studio 分发的固定版本。')
+      throw Error('当前工作区组件版本与 Pi 不兼容，请使用随 PiDash 分发的固定版本。')
     }
     const turn = code.indexOf('\t\tlet target = "next-turn";', code.indexOf('\tasync turn()'))
     const catchTurn = code.indexOf('\n\t\t} catch (error) {\n\t\t\tconst cause = abortedCancelCause(signal);', turn)

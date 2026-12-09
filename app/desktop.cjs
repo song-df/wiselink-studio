@@ -95,6 +95,7 @@ function desktop({
 } = {}) {
   process.env.PATH = dirname(process.execPath) + delimiter + (process.env.PATH || '')
   const send = (type, data = {}) => output.write(JSON.stringify({ type, ...data }) + '\n')
+  let stopUpdates
   let paths, member, host, gateway, verifying, verifyURL, accountRequest
   let seq = 0, accountCheckedAt = 0
   let closed = false, busy = false
@@ -111,7 +112,7 @@ function desktop({
     save: (value) => credential('save', value),
     clear: () => credential('clear'),
   }
-  const state = (text, busy = false, code = '') => send('state', { state: { text, busy, code } })
+  const state = (text, busy = false, awaitingApproval = false) => send('state', { state: { text, busy, awaitingApproval } })
   function stop() {
     accountCheckedAt = 0
     accountRequest = undefined
@@ -123,6 +124,7 @@ function desktop({
     gateway = undefined
   }
   function close() {
+    stopUpdates?.()
     closed = true
     stop()
     for (const p of pending.values()) p.reject(Error('窗口已关闭'))
@@ -177,9 +179,9 @@ function desktop({
     try {
       if (action === 'authorize') {
         state('正在检查会员授权…', true)
-        await member.login(async ({ url, code }) => {
+        await member.login(async ({ url }) => {
           verifyURL = url
-          state('请在平台核对设备确认码并同意授权。', true, code)
+          state('正在等待浏览器授权。', true, true)
           send('external', { url })
         }, verifying.signal)
       }
@@ -205,6 +207,7 @@ function desktop({
       if (m.error) p.reject(Error('无法访问系统凭据存储。'))
       else p.resolve(m.value)
     } else if (m.type === 'init' && !member) {
+      if (require.main === module) stopUpdates = require('./updates.cjs').watchUpdates(version => send('update', { version }))
       paths = m
       delete process.env.WISELINK_API_KEY
       member = makeMember({ store })

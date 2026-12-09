@@ -4654,7 +4654,7 @@ dependencies = [
 
 [[package]]
 name = "wiselink-studio"
-version = "1.4.0"
+version = "1.4.2"
 dependencies = [
  "keyring",
  "open",

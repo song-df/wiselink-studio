@@ -16,7 +16,7 @@
     const css = new CSSStyleSheet()
     css.replaceSync(`
       :host{position:fixed;inset:0 0 auto;z-index:1100;display:flex;height:40px;pointer-events:none;
-        color:var(--dsw-alias-text-primary,CanvasText);font:13px "Segoe UI",system-ui,sans-serif}
+        color:var(--dsw-alias-text-primary,CanvasText);font:13px var(--pidash-ui-font,"Microsoft YaHei UI","Microsoft YaHei",sans-serif)}
       .space,.actions{display:flex;align-items:center;pointer-events:auto}
       .space{flex:1;min-width:16px;align-self:stretch;user-select:none}
       .actions{align-self:stretch}
@@ -42,6 +42,11 @@
     const space = section('space')
     // Leave the sidebar toggle and the collapsed sidebar's New Chat button clickable.
     if (workspace) space.style.marginLeft = 'var(--dsh-windows-menu-start,48px)'
+    else {
+      space.textContent = document.title
+      space.style.paddingInlineStart = '18px'
+      space.style.alignSelf = 'stretch'
+    }
     const actions = section('actions')
     function button(parent, action, label) {
       const b = document.createElement('button')

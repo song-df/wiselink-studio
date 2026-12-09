@@ -36,6 +36,11 @@ try {
       await landing.text() !== await readFile(new URL('../app/loading.html', import.meta.url), 'utf8')) {
     throw Error('The unauthenticated workspace handoff did not serve the bundled loading page')
   }
+  const fontStyles = await fetch(new URL('./ui-font.css', landing.url), { redirect: 'manual' })
+  if (!fontStyles.ok || !fontStyles.headers.get('content-type')?.startsWith('text/css') ||
+      await fontStyles.text() !== await readFile(new URL('../app/ui-font.css', import.meta.url), 'utf8')) {
+    throw Error('The workspace did not serve its bundled font stylesheet')
+  }
   const login = await fetch(url,{redirect:'manual'})
   const cookie = login.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ')
   if (!cookie) throw Error('Missing browser login cookie')

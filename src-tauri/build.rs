@@ -6,6 +6,7 @@ fn main() {
         "loading.html",
         "member.html",
         "member.css",
+        "ui-font.css",
         "member-ui.js",
         "Studio.png",
     ] {

@@ -15,7 +15,7 @@ function platform(opts={}) {
       requests.push(url)
       assert.equal(init.redirect,'error')
       if (url.endsWith('/.well-known/oauth-authorization-server')) return Response.json(config)
-      if (url.endsWith('/device')) return Response.json({user_code:'ABCD-1234',device_code:'private-device',interval:2,expires_in:120,verification_uri:portal+'/activate',...opts.device})
+      if (url.endsWith('/device')) return Response.json({user_code:'ABCD-2345',device_code:'private-device',interval:2,expires_in:120,verification_uri:portal+'/activate',...opts.device})
       if (url.endsWith('/token')) {
         const form=init.body
         assert.equal(form.get('client_id'),'wiselink-studio')
@@ -50,7 +50,7 @@ test('device authorization waits for approval, respects slow_down and obtains a 
   const p=platform({polls:['authorization_pending','slow_down','ok']})
   let visible
   await p.member.login(state=>{visible=state})
-  assert.deepEqual(visible,{url:portal+'/activate',code:'ABCD-1234'})
+  assert.deepEqual(visible,{url:portal+'/activate?user_code=ABCD-2345'})
   assert.deepEqual(p.waits,[2000,2000,7000])
   assert.equal(await p.member.grant(),'model-ticket')
   assert.deepEqual(p.stats(),{refreshes:0,grants:1,saved:'rotated'})
@@ -65,6 +65,14 @@ test('denied, expired and canceled authorization never persist credentials',asyn
   await assert.rejects(p.member.login(()=>ac.abort(),ac.signal))
   assert.equal(p.stats().saved,undefined)
 })
+test('verification link keeps portal parameters and binds the current request once',async()=>{
+  const p=platform({device:{verification_uri_complete:portal+'/activate?ref=desktop&user_code=stale&user_code=duplicate'}})
+  await p.member.login(({url})=>{
+    const params=new URL(url).searchParams
+    assert.equal(params.get('ref'),'desktop')
+    assert.deepEqual(params.getAll('user_code'),['ABCD-2345'])
+  })
+})
 test('expired or untrusted grants cannot be sent to New API',async()=>{
   for (const [grant,code] of [[{membership_expires_at:'2001-01-01T00:00:00Z'},'inactive'],[{audience:'https://example.org'},'setup'],[{expires_in:99999},'setup'],[{membership_status:'expired'},'inactive']]) {
     const p=platform({saved:'stored',grant})
@@ -72,7 +80,7 @@ test('expired or untrusted grants cannot be sent to New API',async()=>{
   }
 })
 test('reject off-site verification and discovery endpoints',async()=>{
-  for(const opts of [{config:{token_endpoint:'https://example.org/token'}},{device:{verification_uri:'http://t.wiselink.cc/activate'}}]) {
+  for(const opts of [{config:{token_endpoint:'https://example.org/token'}},{device:{verification_uri:'http://t.wiselink.cc/activate'}},{device:{verification_uri_complete:'https://example.org/activate'}}]) {
     const p=platform(opts)
     await assert.rejects(p.member.login(()=>assert.fail('opened unsafe URL')),{code:'setup'})
   }

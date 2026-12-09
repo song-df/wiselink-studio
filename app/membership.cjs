@@ -7,7 +7,7 @@ const messages = {
   login: '请登录 WiseLink 并授权这台设备。',
   inactive: '当前账号没有有效的 Claude 套餐。请兑换会员码或开通 Plus、Pro 后重新检查。',
   denied: '本次设备授权已取消，可重新登录。',
-  expired: '设备确认码已过期，请重新获取。',
+  expired: '本次授权已过期，请重新登录。',
   quota: '当前套餐的可用额度已用尽，请前往会员中心查看用量。',
   requestBudget: '本次请求超过单次处理预算。请减少上下文后重试。',
   forbidden: '该账号或设备的应用访问权限已被限制，请联系平台。',
@@ -83,10 +83,11 @@ function createMembership({store, request = fetch, now = Date.now, sleep = delay
     const cfg = await discovery()
     const {ok,data} = await call(cfg.device, form({scope:'offline_access studio.membership'},signal))
     if (!ok || !token(data.device_code) || !token(data.user_code) || !seconds(data.expires_in)) throw new MembershipError('setup')
-    const url = trusted(data.verification_uri_complete ?? data.verification_uri)
+    const url = new URL(trusted(data.verification_uri_complete ?? data.verification_uri))
+    url.searchParams.set('user_code', data.user_code)
     const expires = now() + data.expires_in * 1000
     let interval = (seconds(data.interval) ? data.interval : 5) * 1000
-    await show({url, code:data.user_code})
+    await show({url: url.href})
     while (now() + interval < expires) {
       await sleep(interval,undefined,{signal})
       const reply = await call(cfg.token,form({grant_type:'urn:ietf:params:oauth:grant-type:device_code',device_code:data.device_code},signal))

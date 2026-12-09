@@ -1,12 +1,34 @@
-# WiseLink Studio
+# PiDash
 
-WiseLink Studio 1.4.0 是面向 Apple Silicon Mac 和 Windows x64、ARM64 的桌面工作台。Tauri 负责窗口、菜单和系统凭据，随包提供的 Node.js 运行工作区与 Pi Agent Core。聊天、工具审批、设置和会员页面沿用 1.3.0 的界面。
+<img src="app/Studio.png" width="96" height="96" alt="PiDash 应用图标">
+
+**极简内核 · 极速响应 · 极致省钱——基于 Pi 定制的智能体。**
+
+PiDash 是一款基于开源智能体内核 Pi 深度定制的 AI 助手，搭配 T粒加油站（t.wiselink.cc）大模型中转服务，为你提供又快又省的智能体验。
+
+- **快**　极简架构，只保留必要的执行循环，响应快人一步。
+- **省**　复用你已有的模型订阅，按需调用，不做无谓开销。
+- **稳**　核心开源可审计，工作流由你定义，而非被工具绑架。
+
+<details>
+<summary>详细描述</summary>
+
+PiDash 延续了 Pi “大道至简”的设计哲学——默认只保留最核心的能力，把花哨但用不上的功能交给扩展。通过 T粒加油站接入 Claude、GPT、Gemini、DeepSeek 等主流模型，随时切换，按量计费。适合追求效率与成本平衡的开发者、重度 AI 用户与效率工具爱好者。
+
+快到 3.14，省到 3.14——你需要的，刚刚好。
+
+</details>
+
+PiDash 1.4.2 是面向 macOS、Windows 及桌面 Linux 的 x64、ARM64 的桌面工作台。Tauri 负责窗口、菜单和系统凭据，随包提供的 Node.js 运行工作区与 Pi Agent Core。聊天、工具审批、设置和会员页面沿用 1.3.0 的界面。
 
 ## 安装与升级
 
-- **Windows 10/11 x64**　双击 WiseLinkStudio-1.4.0-Windows-x64-Setup.exe，安装器会检测当前用户和计算机的 WebView2 版本。已有有效版本时直接跳过。缺少时使用内置的微软 x64 完整离线包静默安装，通过复查后继续。安装器使用图形窗口，在当前用户的 %LOCALAPPDATA%\Programs\WiseLink Studio 安装，并创建开始菜单入口。也可通过 Windows「已安装的应用」卸载。升级或卸载前请先退出 Studio。另有便携 ZIP，适用于已安装 WebView2 的电脑。Windows 自定义标题栏左侧保留侧栏开关，右侧有最小化、最大化和关闭按钮。缩放、全屏和重新加载位于「设置 → 通用 → 桌面窗口」。拖动标题栏空白处可移动窗口，双击可切换最大化。[微软 WebView2 下载页](https://developer.microsoft.com/microsoft-edge/webview2/)
-- **Windows 11 ARM64**　Apple Silicon Mac 上的 ARM64 Parallels 虚拟机请使用 WiseLinkStudio-1.4.0-Windows-arm64-Setup.exe。该包内置 ARM64 的 Studio、Node.js、工作区原生依赖和微软 WebView2 离线包，同样会自动检测运行时。
-- **macOS 14 或更新版本，Apple Silicon**　解压 WiseLinkStudio-Mac-M5.zip，将 WiseLink Studio.app 放入「应用程序」后打开。Mac 版使用系统标题栏。
+[从 T粒加油站下载 PiDash](https://t.wiselink.cc/pidash/)。自 1.4.1 起，应用启动及运行期间每六小时检查对应架构是否已有新版本，由用户选择是否前往官网下载。更早的客户端需手动安装一次。
+
+- **Windows 10/11 x64**　双击 PiDash-1.4.2-Windows-x64-Setup.exe，安装器会检测当前用户和计算机的 WebView2 版本。已有有效版本时直接跳过。缺少时使用内置的微软 x64 完整离线包静默安装，通过复查后继续。安装器使用图形窗口，在当前用户的 %LOCALAPPDATA%\Programs\PiDash 安装，并创建开始菜单入口。也可通过 Windows「已安装的应用」卸载。升级或卸载前请先退出 PiDash。另有便携 ZIP，适用于已安装 WebView2 的电脑。Windows 自定义标题栏左侧保留侧栏开关，右侧有最小化、最大化和关闭按钮。缩放、全屏和重新加载位于「设置 → 通用 → 桌面窗口」。拖动标题栏空白处可移动窗口，双击可切换最大化。[微软 WebView2 下载页](https://developer.microsoft.com/microsoft-edge/webview2/)
+- **Windows 11 ARM64**　Apple Silicon Mac 上的 ARM64 Parallels 虚拟机请使用 PiDash-1.4.2-Windows-arm64-Setup.exe。该包内置 ARM64 的 PiDash、Node.js、工作区原生依赖和微软 WebView2 离线包，同样会自动检测运行时。
+- **macOS 14 或更新版本**　Apple Silicon 选择 arm64 PKG，Intel Mac 选择 x64 PKG，安装至「应用程序」。
+- **桌面 Linux**　Ubuntu 24.04 或兼容发行版选择对应架构的 DEB，在下载目录运行 `sudo apt install ./PiDash-1.4.2-Linux-*.deb`（目录内只保留本机架构的包）。
 - **从 1.3.0 升级**　先完全退出旧版。新版使用原会话和工作区配置目录。首次启动需重新完成一次 WiseLink 设备授权，此后从当前系统用户的钥匙串或 Windows 凭据管理器读取授权。
 
 各平台发行包均包含 Node.js 24.22.3、Pi 1.8.0 和锁定版本的工作区组件。首次启动无需下载这些组件。会员授权、模型目录与模型请求需要联网。Windows 可执行文件未签名，Mac 应用使用本地临时签名，未做 Apple 公证。
@@ -19,7 +41,7 @@ WiseLink Studio 1.4.0 是面向 Apple Silicon Mac 和 Windows x64、ARM64 的桌
 
 在「设置 → 模型 → WiseLink 会员」展开「查看会员模型」可核对本次登录时取得的模型目录。使用自己的 API 密钥时，在同页编辑对应提供商或添加自定义模型；这些请求由所选提供商处理。
 
-「设置 → 插件管理」可调整子智能体、网页搜索与获取、并行工具调用数和终端限制。添加第三方插件时使用 Studio 随附的 pnpm，安装网上的插件需要联网。云端语音功能需要单独的 DeepSeek 服务凭据。
+「设置 → 插件管理」可调整子智能体、网页搜索与获取、并行工具调用数和终端限制。添加第三方插件时使用 PiDash 随附的 pnpm，安装网上的插件需要联网。云端语音功能需要单独的 DeepSeek 服务凭据。
 
 ## 本地数据
 

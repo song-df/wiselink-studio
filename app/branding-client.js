@@ -7,6 +7,74 @@ window.__ModuleLoader__.load({
     const logo = require.asset('plugins/wiselink-studio/assets/Studio.png')
     const memberCenter = 'https://t.wiselink.cc/studio/activate'
     const accountStyles = `
+@import url("/plugins/wiselink-studio/assets/ui-font.css");
+html:root {
+  --dsh-font-family-text-default: var(--pidash-ui-font);
+  --dsw-font-family-brand: var(--dsw-font-family);
+}
+html body {
+  --dsw-font-family-brand: var(--dsw-font-family);
+  --wls-paper: #fbfaf7; --wls-rail: #f0eee7; --wls-surface: #fffefa;
+  --wls-ink: #2a2824; --wls-muted: #68645d; --wls-rule: #d8d4ca;
+  --wls-selected: #e5e1d7; --wls-tint: #e8d3c6; --wls-on-tint: #73452f;
+}
+html body[data-ds-dark-theme] {
+  --wls-paper: #201f1c; --wls-rail: #262521; --wls-surface: #302f2b;
+  --wls-ink: #f1eee7; --wls-muted: #bdb8ad; --wls-rule: #504d45;
+  --wls-selected: #403d36; --wls-tint: #584236; --wls-on-tint: #f0c8ae;
+}
+html body, html body[data-ds-dark-theme] {
+  --dsw-alias-bg-base: var(--wls-paper);
+  --dsw-alias-bg-layer-1: var(--wls-surface);
+  --dsw-alias-bg-layer-2: var(--wls-surface);
+  --dsw-alias-bg-module-platform: var(--wls-rail);
+  --dsw-alias-label-primary: var(--wls-ink);
+  --dsw-alias-label-secondary: var(--wls-muted);
+  --dsw-alias-border-l2: var(--wls-rule);
+  --dsw-specific-sidebar-fill: var(--wls-rail);
+  --dsw-specific-sidebar-nav-item-active: var(--wls-selected);
+  --dsw-specific-sidebar-wash-top: transparent;
+  --dsw-specific-sidebar-wash-bottom: transparent;
+  background: var(--wls-paper);
+}
+[data-composer-seat] [data-composer-card] {
+  background: var(--wls-surface); border: 1px solid var(--wls-rule);
+  border-radius: 18px; box-shadow: 0 4px 14px color-mix(in srgb, var(--wls-ink) 6%, transparent);
+}
+[data-composer-seat] [class*="headline"]:has([data-slot="conversation.hero.brand.mark"]) {
+  justify-content: flex-start; font: 500 clamp(28px, 3vw, 39px)/1.3 var(--dsw-font-family);
+}
+[data-shortcut-modal="settings"] {
+  background: var(--wls-paper); color: var(--wls-ink);
+}
+body [data-shortcut-modal="settings"] > nav,
+body [data-shortcut-modal="settings"] > [id] { background: var(--wls-rail); }
+[data-shortcut-modal="settings"] nav [aria-current="true"] { background: var(--wls-selected); }
+[data-shortcut-modal="settings"] [class*="themeCube"] {
+  padding: 6px 12px; flex-direction: row; gap: 6px; border-radius: 7px;
+}
+[data-composer-seat] [class*="previewBadge"] { display: none; }
+body [data-shortcut-modal="settings"] section:has(> h3) > :has(> [data-slot="settings.general.group"]) {
+  padding: 0; border-radius: 0; border: none; background: transparent;
+}
+body [data-shortcut-modal="settings"] h2 {
+  font: 500 30px/1.3 var(--dsw-font-family);
+}
+body [data-shortcut-modal="settings"] [class*="themeCube"][aria-pressed="true"] {
+  background: var(--wls-selected); color: var(--wls-ink); border-color: var(--wls-rule);
+}
+@media (min-width: 768px) {
+  html body [data-shortcut-modal="settings"] {
+    position: absolute; inset: var(--dsh-frame-chrome-top, 0px) 0 0;
+    width: auto; max-width: none; height: auto; border-radius: 0; box-shadow: none;
+    grid-template-columns: clamp(205px, 20vw, 255px) minmax(0, 1fr);
+  }
+  html[data-windows-titlebar]:not([data-fullscreen]) body [data-shortcut-modal="settings"] { top: 40px; }
+  [data-shortcut-modal="settings"] > nav,
+  [data-shortcut-modal="settings"] > [id] { border-inline-end: 1px solid var(--wls-rule); }
+  [data-shortcut-modal="settings"] > [class*="options"] { padding-inline: clamp(26px, 5vw, 78px); }
+  [data-shortcut-modal="settings"] [class*="cubeRow"] { display: flex; flex-wrap: wrap; }
+}
 /* WebKit overlay scrollbars can leave the upstream stable gutter at zero. */
 html[data-wls-overlay-gutter] [data-slot] [data-sidebar-list-area] {
   padding-right: calc(var(--dsh-sidebar-inline-padding) - 2px);
@@ -68,8 +136,8 @@ html[data-wls-overlay-gutter] [data-conversation-scroll]:not(:has([data-conversa
   display: grid;
   flex: none;
   place-items: center;
-  background: #21658b;
-  color: #fff;
+  background: var(--wls-tint);
+  color: var(--wls-on-tint);
   border-radius: 50%;
   font-weight: 600;
 }
@@ -124,7 +192,7 @@ div:has(> ul > li [data-wls-managed-provider]) > div:first-child > p { display: 
     }
 
     function BrandName() {
-      return jsx('span', { children: 'WiseLink Studio', style: { fontWeight: 600, whiteSpace: 'nowrap' } })
+      return jsx('span', { children: 'PiDash', style: { fontWeight: 600, whiteSpace: 'nowrap' } })
     }
 
     function ManagedProviderNote({ provider, useManagedModels }) {
@@ -262,7 +330,7 @@ div:has(> ul > li [data-wls-managed-provider]) > div:first-child > p { display: 
         }
         const title = document.querySelector('title')
         const updateTitle = () => {
-          const branded = document.title.replace(/(^| — )DeepSeek Harness$/, '$1WiseLink Studio')
+          const branded = document.title.replace(/(^| — )DeepSeek Harness$/, '$1PiDash')
           if (branded !== document.title) document.title = branded
         }
         updateTitle()
@@ -285,7 +353,7 @@ div:has(> ul > li [data-wls-managed-provider]) > div:first-child > p { display: 
             name: 'settings.general.group', id: 'wiselink-member', order: -20, label: () => 'WiseLink 会员',
           }, MemberSettings))
           ctx.slots.inject('settings.general.group', () => ctx.slots.register({
-            name: 'settings.general.group', id: 'wiselink-window', order: -10, label: () => '桌面窗口',
+            name: 'settings.general.group', id: 'wiselink-window', order: 15, label: () => '桌面窗口',
           }, WindowSettings))
         }
         ctx.inject(['configForms'], forms => forms.slots.inject('settings.models.provider-card', () => forms.slots.register({

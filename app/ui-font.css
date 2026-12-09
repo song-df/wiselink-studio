@@ -1,0 +1,9 @@
+:root {
+  --pidash-ui-font: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif;
+}
+html[data-pidash-platform^="Win"] {
+  --pidash-ui-font: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+html[data-pidash-platform^="Linux"] {
+  --pidash-ui-font: "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif;
+}

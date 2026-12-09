@@ -115,6 +115,7 @@ fn window_action(window: WebviewWindow, action: String) -> Result<Value, String>
     result.map_err(|e| e.to_string())?;
     Ok(Value::Null)
 }
+#[cfg(not(target_os = "linux"))]
 fn credentials(m: &Value) -> Result<Value, String> {
     let entry = keyring::Entry::new("cc.wiselinkstudio.desktop.membership", "refresh")
         .map_err(|e| e.to_string())?;
@@ -131,11 +132,36 @@ fn credentials(m: &Value) -> Result<Value, String> {
         r => r.map_err(|_| "无法访问系统凭据".into()),
     }
 }
+#[cfg(target_os = "linux")]
+fn credentials(m: &Value) -> Result<Value, String> {
+    let action = m["action"].as_str().ok_or("无效操作")?;
+    let mut cmd = Command::new("secret-tool");
+    match action {
+        "read" => { cmd.arg("lookup"); }
+        "save" => { cmd.args(["store", "--label=PiDash"]); }
+        "clear" => { cmd.arg("clear"); }
+        _ => return Err("无效操作".into()),
+    }
+    cmd.args(["application", "cc.wiselinkstudio.desktop", "account", "refresh"])
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let failed = || "无法访问系统凭据".to_string();
+    let mut child = cmd.spawn().map_err(|_| failed())?;
+    if action == "save" {
+        let value = m["value"].as_str().ok_or("无效凭据")?;
+        child.stdin.take().ok_or_else(failed)?.write_all(value.as_bytes()).map_err(|_| failed())?;
+    }
+    let result = child.wait_with_output().map_err(|_| failed())?;
+    if !result.status.success() {
+        if action != "save" && result.status.code()==Some(1) && result.stderr.is_empty() { return Ok(Value::Null); }
+        return Err(failed());
+    }
+    Ok(if action=="read" {Value::String(String::from_utf8(result.stdout).map_err(|_| failed())?.trim_end().to_owned())} else {Value::Null})
+}
 fn fail(app: &AppHandle, msg: &str) {
     let handle = app.clone();
     app.dialog()
         .message(msg)
-        .title("WiseLink Studio")
+        .title("PiDash")
         .kind(MessageDialogKind::Error)
         .show(move |_| handle.exit(1));
 }
@@ -212,12 +238,23 @@ fn receive(app: &AppHandle, m: Value) -> Result<(), Box<dyn std::error::Error>> 
                 open::that_detached(url.as_str())?
             }
         }
+        Some("update") => {
+            if let Some(version) = m["version"].as_str() {
+                app.dialog().message(format!("PiDash {version} 已发布，可前往官网下载适合本机的安装包。"))
+                    .title("PiDash 有新版本")
+                    .buttons(MessageDialogButtons::OkCancelCustom("前往下载".into(), "稍后".into()))
+                    .show(|yes| { if yes { let _ = open::that_detached("https://t.wiselink.cc/pidash/"); } });
+            }
+        }
         Some("fatal") => fail(app, m["message"].as_str().unwrap_or("工作区启动失败")),
         _ => return Err("未知桌面消息".into()),
     }
     Ok(())
 }
 fn start_backend(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(target_os = "linux")]
+    let resources = PathBuf::from("/usr/lib/pidash");
+    #[cfg(not(target_os = "linux"))]
     let resources = app.path().resource_dir()?;
     let modules = resources.join("runtime/node_modules");
     let node = resources.join(if cfg!(windows) {
@@ -279,7 +316,7 @@ fn confirm_logout(app: &AppHandle) {
     let handle = app.clone();
     app.dialog()
         .message("退出账号将关闭当前工作区，重新打开登录页。")
-        .title("WiseLink Studio")
+        .title("PiDash")
         .buttons(MessageDialogButtons::OkCancelCustom(
             "退出账号".into(),
             "取消".into(),
@@ -317,7 +354,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     {
         let a = Submenu::with_items(
             app,
-            "WiseLink Studio",
+            "PiDash",
             true,
             &[
                 &PredefinedMenuItem::about(app, None, None)?,
@@ -412,7 +449,7 @@ fn main() {
                 "main",
                 WebviewUrl::App(PathBuf::from("index.html")),
             )
-            .title("WiseLink Studio")
+            .title("PiDash")
             .inner_size(1200., 840.)
             .min_inner_size(680., 460.)
             .initialization_script(include_str!("bridge.js"))
@@ -459,7 +496,7 @@ fn main() {
             if let Err(e) = start_backend(app.handle()) {
                 fail(
                     app.handle(),
-                    &format!("桌面组件无法启动，请完整安装 WiseLink Studio。\n{e}"),
+                    &format!("桌面组件无法启动，请完整安装 PiDash。\n{e}"),
                 )
             }
             Ok(())
@@ -469,10 +506,10 @@ fn main() {
         #[cfg(windows)]
         rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Error)
-            .set_title("WiseLink Studio")
+            .set_title("PiDash")
             .set_description(format!("无法打开桌面窗口。请确认已完整解压应用，且系统已安装 Microsoft Edge WebView2 Runtime。\n\n{error}"))
             .show();
-        eprintln!("无法打开 WiseLink Studio：{error}");
+        eprintln!("无法打开 PiDash：{error}");
         std::process::exit(1);
     });
     app.run(|app, event| {

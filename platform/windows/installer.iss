@@ -1,7 +1,7 @@
 #if VER < EncodeVer(7, 0, 0)
   #error Inno Setup 7 is required
 #endif
-#define Product "WiseLink Studio"
+#define Product "PiDash"
 #define Marker ".wiselink-studio-install"
 #define OldKey "Software\Microsoft\Windows\CurrentVersion\Uninstall\WiseLinkStudio"
 
@@ -11,7 +11,7 @@ AppName={#Product}
 AppVersion={#AppVersion}
 AppPublisher=WiseLink
 VersionInfoVersion={#AppVersion}.0
-VersionInfoDescription=WiseLink Studio {#Arch} 离线安装程序
+VersionInfoDescription=PiDash {#Arch} 离线安装程序
 DefaultDirName={localappdata}\Programs\{#Product}
 PrivilegesRequired=lowest
 #if Arch == "arm64"
@@ -24,7 +24,7 @@ ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=win64
 SetupArchitecture=x64
 OutputDir=.
-OutputBaseFilename=WiseLinkStudio-{#AppVersion}-Windows-{#Arch}-Setup
+OutputBaseFilename=PiDash-{#AppVersion}-Windows-{#Arch}-Setup
 SetupIconFile=Studio.ico
 UninstallDisplayIcon={app}\app\{#Product}.exe
 WizardStyle=modern dynamic windows11
@@ -60,7 +60,7 @@ Source: "{#WebViewFile}"; Flags: dontcopy noencryption nocompression
 Source: "studio.zip"; DestDir: "{tmp}"; Flags: ignoreversion deleteafterinstall nocompression
 Source: "owned"; DestDir: "{app}\pending"; DestName: "{#Marker}"; Flags: ignoreversion uninsneveruninstall
 Source: "{tmp}\studio.zip"; DestDir: "{app}\pending"; ExternalSize: {#PayloadBytes}; Flags: external extractarchive ignoreversion recursesubdirs createallsubdirs uninsneveruninstall
-Source: "owned"; DestDir: "{app}\pending\WiseLinkStudio"; DestName: "{#Marker}"; Flags: ignoreversion uninsneveruninstall; AfterInstall: ActivatePayload
+Source: "owned"; DestDir: "{app}\pending\PiDash"; DestName: "{#Marker}"; Flags: ignoreversion uninsneveruninstall; AfterInstall: ActivatePayload
 
 [Icons]
 Name: "{userprograms}\{#Product}"; Filename: "{app}\app\{#Product}.exe"; WorkingDir: "{app}\app"
@@ -142,12 +142,12 @@ var
   App, Staged: String;
 begin
   App := PathFor('app');
-  Staged := PathFor('pending\WiseLinkStudio');
-  if not FileExists(Staged + '\WiseLink Studio.exe') then
+  Staged := PathFor('pending\PiDash');
+  if not FileExists(Staged + '\PiDash.exe') then
     RaiseException('应用文件不完整。');
   if DirExists(App) then
     if not Owned(App) or not RenameFile(App, PathFor('previous')) then
-      RaiseException('无法替换旧版，请退出 WiseLink Studio 后重试。');
+      RaiseException('无法替换旧版，请退出 PiDash 后重试。');
   if not RenameFile(Staged, App) then begin
     if Owned(PathFor('previous')) then RenameFile(PathFor('previous'), App);
     RaiseException('无法启用新版本，请检查安装目录后重试。');
@@ -157,10 +157,22 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  Location, Uninstall: String;
+  Location, Uninstall, OldShortcut: String;
+  Shell, Link: Variant;
 begin
   if CurStep <> ssPostInstall then exit;
   Completed := True;
+  OldShortcut := ExpandConstant('{userprograms}\WiseLink Studio.lnk');
+  if FileExists(OldShortcut) then begin
+    try
+      Shell := CreateOleObject('WScript.Shell');
+      Link := Shell.CreateShortcut(OldShortcut);
+      if CompareText(Link.TargetPath, PathFor('app\WiseLink Studio.exe')) = 0 then
+        if not DeleteFile(OldShortcut) then Log('Could not remove previous Start menu shortcut.');
+    except
+      Log('Could not inspect previous Start menu shortcut.');
+    end;
+  end;
   { Remove only the matching NSIS registration after Inno has committed. }
   if RegQueryStringValue(HKCU64, '{#OldKey}', 'InstallLocation', Location) and
      (CompareText(RemoveBackslashUnlessRoot(Location), ExpandConstant('{app}')) = 0) and

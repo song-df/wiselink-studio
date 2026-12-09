@@ -1,17 +1,18 @@
 import { readFileSync } from 'node:fs'
 
 export function apply(ctx) {
-  // The generic plugin asset route only serves fonts and images. The desktop
-  // shell needs an HTML document on the workspace origin before exchanging its token.
-  const page = readFileSync(new URL('./loading.html', import.meta.url), 'utf8')
+  // The loading page and its stylesheet are needed before the workspace cookie exists.
   ctx.inject(['webServer'], (web) => {
-    web.effect(() => web.webServer.register({
-      kind: 'exact',
-      path: '/plugins/wiselink-studio/assets/loading.html',
-      auth: 'anonymous',
-      resource: (request) => new Response(request.method === 'HEAD' ? null : page, {
-        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
-      }),
-    }), 'WiseLink workspace loading page')
+    for (const [file, type] of [['loading.html', 'text/html'], ['ui-font.css', 'text/css']]) {
+      const content = readFileSync(new URL(file, import.meta.url), 'utf8')
+      web.effect(() => web.webServer.register({
+        kind: 'exact',
+        path: '/plugins/wiselink-studio/assets/' + file,
+        auth: 'anonymous',
+        resource: (request) => new Response(request.method === 'HEAD' ? null : content, {
+          headers: { 'content-type': type + '; charset=utf-8', 'cache-control': 'no-store' },
+        }),
+      }), 'PiDash ' + file)
+    }
   })
 }

@@ -12,11 +12,11 @@ const rev = execFileSync('git', ['rev-parse','HEAD'], {cwd:repo,encoding:'utf8'}
 if (rev !== commit) throw Error('源码提交不匹配：' + rev)
 const html = join(repo, 'apps/web/index.html')
 writeFileSync(html, readFileSync(html, 'utf8')
-  .replace(/<title>[^<]*<\/title>/, '<title>WiseLink Studio</title>')
-  .replace(/(name="apple-mobile-web-app-title" content=")[^"]*/, '$1WiseLink Studio'))
+  .replace(/<title>[^<]*<\/title>/, '<title>PiDash</title>')
+  .replace(/(name="apple-mobile-web-app-title" content=")[^"]*/, '$1PiDash'))
 const manifest = join(repo, 'apps/web/public/manifest.webmanifest')
 const pwa = JSON.parse(readFileSync(manifest,'utf8'))
-writeFileSync(manifest, JSON.stringify({...pwa, name:'WiseLink Studio', short_name:'WiseLink'},null,2)+'\n')
+writeFileSync(manifest, JSON.stringify({...pwa, name:'PiDash', short_name:'PiDash'},null,2)+'\n')
 const runner = process.platform === 'win32' ? 'cmd.exe' : 'corepack'
 const prefix = process.platform === 'win32' ? ['/d','/c','corepack','pnpm'] : ['pnpm']
 for (const args of [['install','--frozen-lockfile'], ['run','build']]) {
